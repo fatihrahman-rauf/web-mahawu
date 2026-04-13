@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Mahawu</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.fullscreen/Control.FullScreen.css"/>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+#map {
+    height: 100vh;
+}
+
+/* INFO PANEL */
+.info-panel {
+    position: absolute;
+    top: 80px;
+    right: 15px;
+    z-index: 999;
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    width: 260px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.title {
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+/* BUTTON */
+.btn {
+    width: 100%;
+    margin: 6px 0;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #2563eb;
+    color: white;
+    font-weight: bold;
+}
+
+.btn:hover {
+    background: #1d4ed8;
+}
+
+/* FIX CONTROL POSITION */
+.leaflet-top.leaflet-left {
+    top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<!-- INFO + MAP CONTROL -->
+<div class="info-panel" id="info">
+    <div class="title">📍 Informasi</div>
+    <div id="infoContent">Klik area pada peta</div>
+
+    <hr>
+
+    <div class="title">🗺️ Basemap</div>
+    <button class="btn" onclick="setBase(osm)">🌍 OSM</button>
+    <button class="btn" onclick="setBase(sat)">🛰️ Satellite</button>
+</div>
+
+<!-- LIBRARY -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+<script src="https://unpkg.com/leaflet.fullscreen/Control.FullScreen.js"></script>
+
+<!-- DATA -->
+<script src="data/MahawuKecamatanTuminting_2.js"></script>
+
+<script>
+
+// =====================
+// INIT MAP
+// =====================
+var map = L.map('map', {
+    fullscreenControl: true
+}).setView([1.52,124.85], 15);
+
+// =====================
+// BASEMAP
+// =====================
+var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+var sat = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}');
+
+var currentBase = osm.addTo(map);
+
+// SWITCH BASEMAP
+function setBase(layer) {
+    map.removeLayer(currentBase);
+    currentBase = layer;
+    map.addLayer(layer);
+}
+
+// =====================
+// SEARCH
+// =====================
+L.Control.geocoder().addTo(map);
+
+// =====================
+// SCALE
+// =====================
+L.control.scale().addTo(map);
+
+// =====================
+// STYLE
+// =====================
+function style(feature) {
+    return {
+        color: "#16a34a",
+        weight: 2,
+        fillColor: "#4ade80",
+        fillOpacity: 0.5
+    };
+}
+
+// =====================
+// HOVER EFFECT
+// =====================
+function highlight(e) {
+    var layer = e.target;
+    layer.setStyle({
+        weight: 3,
+        color: "#f59e0b",
+        fillOpacity: 0.7
+    });
+}
+
+function resetHighlight(e) {
+    geojson.resetStyle(e.target);
+}
+
+// =====================
+// SHOW INFO
+// =====================
+function showInfo(feature) {
+    document.getElementById("infoContent").innerHTML = `
+        <b>Nama:</b> ${feature.properties.NAMOBJ || "-"}<br>
+        <b>Kecamatan:</b> ${feature.properties.WADMKC || "-"}<br>
+        <b>Luas:</b> ${feature.properties.LUAS || "-"}<br>
+        <b>Kode:</b> ${feature.properties.KDPKAB || "-"}
+    `;
+}
+
+// =====================
+// EVENT
+// =====================
+function onEachFeature(feature, layer) {
+    layer.on({
+        mouseover: highlight,
+        mouseout: resetHighlight,
+        click: function(){
+            showInfo(feature);
+        }
+    });
+}
+
+// =====================
+// LOAD DATA
+// =====================
+var geojson = L.geoJSON(json_MahawuKecamatanTuminting_2, {
+    style: style,
+    onEachFeature: onEachFeature
+}).addTo(map);
+
+// =====================
+// ZOOM
+// =====================
+map.fitBounds(geojson.getBounds());
+
+</script>
+
+</body>
+</html>
